@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>冷链交接台 · 车辆台账</title>
+  <link rel="stylesheet" href="/assets/main.css">
+  <script src="/assets/vehicles.js" defer></script>
+</head>
+<body>
+  <header class="mast"><div class="wrap mast-inner">
+    <span class="wordmark">冷链交接台</span>
+    <nav class="work-nav" aria-label="工作台"><a href="/dispatch">运营工作台</a><a href="/vehicles" aria-current="page">车辆台账</a><a href="/">批量温度审核</a></nav>
+  </div></header>
+  <main class="wrap">
+    <div class="intro">
+      <h1>车辆台账</h1>
+      <p>登记车牌或内部编号，维护车型、核载和调度状态。</p>
+    </div>
+    <div class="desk">
+      <section class="input-panel" aria-labelledby="vehicle-form-title">
+        <h2 id="vehicle-form-title">新增车辆</h2>
+        <form id="vehicle-form">
+          <label for="plate">车牌或内部编号</label>
+          <input id="plate" maxlength="32" placeholder="例如：沪A12345" required autocomplete="off">
+          <label for="vehicle-type">车型</label>
+          <select id="vehicle-type"><option value="truck">厢式冷藏车</option><option value="van">冷藏面包车</option><option value="trailer">冷藏半挂车</option><option value="other">其他</option></select>
+          <label for="capacity">核载 kg <small>可选</small></label>
+          <input id="capacity" type="number" min="1" max="200000" step="1" placeholder="请输入整千克">
+          <label for="vehicle-status">车辆状态</label>
+          <select id="vehicle-status"><option value="available">可调度</option><option value="in_transit">运输中</option><option value="maintenance">维护中</option><option value="inactive">已停用</option></select>
+          <label for="vehicle-note">备注 <small>可选</small></label>
+          <textarea id="vehicle-note" rows="2" maxlength="200" placeholder="例如：下次保养提醒"></textarea>
+          <button id="save-vehicle" type="submit">登记车辆</button>
+          <button id="cancel-edit" type="button" class="secondary" hidden>取消编辑</button>
+        </form>
+        <p id="vehicle-notice" role="status" aria-live="polite"></p>
+      </section>
+      <section class="results" aria-labelledby="vehicle-list-title">
+        <div class="result-head"><h2 id="vehicle-list-title">已登记车辆</h2><button id="reload-vehicles" type="button" class="secondary">刷新台账</button></div>
+        <div class="vehicle-filters">
+          <div><label for="vehicle-search">按车牌或内部编号查找</label><input id="vehicle-search" type="search" placeholder="输入编号片段" autocomplete="off"></div>
+          <div><label for="status-filter">按状态筛选</label><select id="status-filter"><option value="">全部状态</option><option value="available">可调度</option><option value="in_transit">运输中</option><option value="maintenance">维护中</option><option value="inactive">已停用</option></select></div>
+        </div>
+        <p id="vehicle-count" class="hint" role="status">正在读取台账…</p>
+        <div class="table-scroll vehicle-table" tabindex="0" aria-label="车辆列表">
+          <table>
+            <thead><tr><th scope="col">车牌 / 编号</th><th scope="col">车型</th><th scope="col">核载</th><th scope="col">状态</th><th scope="col">登记时间</th><th scope="col">备注</th><th scope="col">操作</th></tr></thead>
+            <tbody id="vehicle-rows"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+    <p class="foot">台账数据保存于本机。停用车辆时更新状态，保留车辆档案；车牌校验不等同于交管验真。</p>
+  </main>
+</body>
+</html>

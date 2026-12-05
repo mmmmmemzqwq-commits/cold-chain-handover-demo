@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>冷链交接台 · 运营工作台</title>
+  <link rel="stylesheet" href="/assets/main.css">
+  <script src="/assets/dispatch.js" defer></script>
+</head>
+<body>
+  <header class="mast"><div class="wrap mast-inner">
+    <span class="wordmark">冷链交接台</span>
+    <nav class="work-nav" aria-label="工作台"><a href="/dispatch" aria-current="page">运营工作台</a><a href="/vehicles">车辆台账</a><a href="/">批量温度审核</a></nav>
+  </div></header>
+  <main class="wrap">
+    <div class="intro"><h1>冷链运营工作台</h1><p>按批次派车，按证据签收。出现超温、缺测或交接差异时，保留原始记录并登记处理结果。</p></div>
+    <dl class="stats ops-stats">
+      <div><dt>可调度车辆（共用）</dt><dd id="v-total">—</dd></div>
+      <div><dt>进行中行程</dt><dd id="t-active">—</dd></div>
+      <div class="warn"><dt>在途或待收：监测待核实</dt><dd id="t-monitor">—</dd></div>
+      <div class="warn"><dt>待处置异常组</dt><dd id="open-alerts">—</dd></div>
+    </dl>
+    <div class="table-bar shift-toolbar">
+      <label for="work-mode">台账视图</label><select id="work-mode"><option value="actual">实际（含旧台账）</option><option value="simulated">模拟</option></select>
+      <button id="op-refresh" type="button" class="secondary">刷新台账</button>
+      <p id="op-note" class="ops-note" role="status" aria-live="polite">正在读取台账…</p>
+    </div>
+    <section class="shift-panel" aria-labelledby="queue-title">
+      <h2 id="queue-title">当前待办</h2><p id="queue-empty" class="hint">还没有进行中行程。</p><ul id="shift-queue"></ul>
+    </section>
+    <div class="desk">
+      <section class="input-panel" aria-labelledby="dispatch-title">
+        <h2 id="dispatch-title">派车装货</h2>
+        <form id="dispatch-form">
+          <label for="op-vehicle">可调度车辆</label><select id="op-vehicle" required></select>
+          <a class="subtle-link" href="/vehicles">到车辆台账登记车辆</a>
+          <label for="op-origin">起点</label><input id="op-origin" maxlength="80" required>
+          <label for="op-dest">目的地</label><input id="op-dest" maxlength="80" required>
+          <div id="cargo-fields"></div>
+          <button id="add-batch" class="secondary" type="button">添加货物批次</button>
+          <p class="hint">按总装载重量和各批次共同温区核验；混装无共同温区须分趟。</p>
+          <label for="op-probe">测点 / 探头标识</label><input id="op-probe" maxlength="72" placeholder="例：一号车厢 · 门侧 P01" required>
+          <label for="op-sample">最长巡检间隔（分钟）</label><input id="op-sample" type="number" value="15" min="1" max="1440" required>
+          <p id="mode-hint" class="hint"></p>
+          <button id="op-dispatch" type="submit" disabled>校验并派车</button>
+        </form>
+      </section>
+      <section class="results" aria-labelledby="trip-title">
+        <h2 id="trip-title">行程看板</h2>
+        <p id="trip-empty" class="ops-note">还没有行程。</p>
+        <div id="trip-content" hidden>
+          <div class="table-bar trip-picker"><label for="trip-select">查看行程</label><select id="trip-select"></select></div>
+          <ol id="trip-steps" class="trip-steps" aria-label="行程阶段"></ol>
+          <div class="trip-facts">
+            <div><strong>运输路线</strong><p id="trip-route"></p></div>
+            <div><strong>车辆 / 共同温区</strong><p id="trip-band"></p></div>
+            <div><strong>装载货物</strong><ul id="trip-cargo"></ul></div>
+            <div><strong>监测证据</strong><p id="trip-monitor"></p><ul id="trip-gaps"></ul></div>
+          </div>
+          <div class="op-actions">
+            <form id="reading-form" hidden>
+              <h3 id="reading-title">录入手工读数</h3>
+              <label for="op-temp">温度 °C</label><input id="op-temp" maxlength="32" inputmode="decimal" required>
+              <label for="op-observed">测量时间 <small>留空使用提交时的本机时间</small></label><input id="op-observed" type="datetime-local" step="1">
+              <label for="op-key">读数编号 <small>留空自动生成</small></label><input id="op-key" maxlength="80">
+              <label for="op-reading-note">读数备注 <small>可选</small></label><input id="op-reading-note" maxlength="200">
+              <div class="table-bar"><button type="submit">记录并判定</button><button id="op-replay" type="button" class="secondary" hidden>回放下一条模拟读数</button></div>
+            </form>
+            <form id="review-form" hidden>
+              <h3>登记异常处置</h3>
+              <label for="op-alert">选择待处置异常组</label><select id="op-alert" required></select>
+              <label for="op-review-person">处置人员</label><input id="op-review-person" maxlength="60" required>
+              <label for="op-review-note">处置说明</label><input id="op-review-note" maxlength="400" required>
+              <button id="op-review" type="submit">确认处置本组读数</button>
+            </form>
+          </div>
+          <div class="result-head reading-head"><h3>温度记录</h3><span class="hint" id="reading-count"></span></div>
+          <div class="table-scroll" tabindex="0" aria-label="温度记录列表"><table class="temperature-table">
+            <thead><tr><th scope="col">读数 ID</th><th scope="col">测量 / 登记</th><th scope="col">来源 / 测点</th><th scope="col">温度 °C</th><th scope="col">判定</th><th scope="col">备注 / 处置</th></tr></thead>
+            <tbody id="trip-readings"></tbody>
+          </table></div>
+          <form id="stage-form" class="handover-panel" hidden>
+            <h3 id="stage-title"></h3>
+            <label for="op-stage-person">登记人员</label><input id="op-stage-person" maxlength="60" required>
+            <label for="op-stage-note">阶段备注 <small>可选</small></label><input id="op-stage-note" maxlength="300">
+            <button id="op-stage" type="submit"></button>
+          </form>
+          <form id="receipt-form" class="handover-panel" hidden>
+            <h3>批次签收</h3><p id="receipt-hint" class="hint"></p>
+            <label for="op-receiver">收货负责人</label><input id="op-receiver" maxlength="60" required>
+            <div id="receipt-fields"></div>
+            <button type="submit">确认交接并结束行程</button>
+          </form>
+          <section class="handover-panel" id="receipt-summary" hidden>
+            <h3>交接结果</h3><p id="receipt-person" class="hint"></p><ul id="receipt-items"></ul>
+          </section>
+          <details class="handover-panel" id="timeline-box">
+            <summary>行程事件与补注</summary>
+            <ol id="trip-events" class="event-list"></ol>
+            <form id="annotation-form" hidden>
+              <h3>追加补注，不改原记录</h3>
+              <label for="op-annotation-target">原始证据</label><select id="op-annotation-target" required></select>
+              <label for="op-annotation-person">补注人员</label><input id="op-annotation-person" maxlength="60" required>
+              <label for="op-annotation-note">补充或更正说明</label><input id="op-annotation-note" maxlength="400" required>
+              <button type="submit" class="secondary">保存补注</button>
+            </form>
+          </details>
+          <div class="table-bar ops-tail"><button id="op-assist" type="button" class="secondary">生成 AI 交接材料</button></div>
+          <details id="assist-panel" hidden>
+            <summary>交接摘要与异常复盘材料</summary>
+            <p class="hint">本机生成，未调用模型或发送数据。核对并按需脱敏后，再交给获准使用的 AI。建议均需人工审核。</p>
+            <textarea id="assist-material" rows="10" readonly aria-label="AI 交接材料"></textarea>
+            <button id="assist-export" type="button" class="secondary">下载材料 JSON</button>
+          </details>
+        </div>
+      </section>
+    </div>
+    <p class="foot">本机单岗位台账，单趟单温区和单测点。手工读数不等于实时连续监测；登记接收不等于货品质量或法规放行。</p>
+  </main>
+</body>
+</html>

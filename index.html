@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>冷链交接台 · 温度审核</title>
+  <link rel="stylesheet" href="/assets/main.css">
+  <script src="/assets/main.js" defer></script>
+</head>
+<body>
+  <header class="mast"><div class="wrap mast-inner">
+    <span class="wordmark">冷链交接台</span>
+    <nav class="work-nav" aria-label="工作台"><a href="/dispatch">运营工作台</a><a href="/vehicles">车辆台账</a><a href="/" aria-current="page">批量温度审核</a></nav>
+  </div></header>
+  <main class="wrap">
+    <div class="intro">
+      <h1>交接温度审核</h1>
+      <p>导入交接记录，按你填写的温区检查每条读数。缺测和冲突留给人工核实。</p>
+    </div>
+    <div class="desk">
+      <section class="input-panel" aria-labelledby="input-title">
+        <h2 id="input-title">导入与规则</h2>
+        <form id="audit-form">
+          <label for="source">交接记录 CSV</label>
+          <input id="source" type="file" accept=".csv,text/csv" aria-describedby="source-help">
+          <p id="source-help" class="hint">UTF-8，最多 1 MiB / 10,000 条数据行。</p>
+          <div class="limits">
+            <div><label for="lower">下限 °C <small>可选</small></label><input id="lower" type="text" inputmode="decimal" maxlength="32" placeholder="不限制"></div>
+            <div><label for="upper">上限 °C</label><input id="upper" type="text" inputmode="decimal" maxlength="32" placeholder="请输入" required></div>
+          </div>
+          <p class="hint">上下限包含等号。温区由你提供，不代表法规标准。</p>
+          <button id="run" type="submit">生成审核结果</button>
+          <button id="sample" type="button" class="secondary">用样例运行一次</button>
+          <a class="subtle-link" href="/examples/handover-sample.csv" download>下载示例 CSV</a>
+        </form>
+      </section>
+      <section class="results" aria-labelledby="result-title">
+        <div class="result-head"><h2 id="result-title">审核结果</h2><button id="export" type="button" class="secondary" disabled>导出 JSON</button></div>
+        <p id="notice" role="status" aria-live="polite">还没有结果。请选择一份 CSV，或用样例检查流程。</p>
+        <div id="report" hidden>
+          <dl class="stats">
+            <div><dt>可判定</dt><dd id="evaluated"></dd></div>
+            <div class="warn"><dt>超限</dt><dd id="out"></dd></div>
+            <div><dt>待核实</dt><dd id="review"></dd></div>
+            <div><dt>超限率</dt><dd id="rate"></dd></div>
+          </dl>
+          <p id="counts" class="hint"></p>
+          <div class="table-bar"><label for="filter">查看记录</label><select id="filter"><option value="all">全部</option><option value="excursion">仅超限</option><option value="review">仅待核实</option></select>
+            <span id="shown" class="hint"></span></div>
+          <div class="table-scroll" tabindex="0" aria-label="审核记录">
+            <table>
+              <thead><tr><th scope="col">记录</th><th scope="col">运单 / 源时间</th><th scope="col">温度 °C</th><th scope="col">判定</th><th scope="col">源行</th></tr></thead><tbody id="rows"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+    <p class="foot">本机处理，不上传、不保存原 CSV。仅审核单条读数，不推断连续超限时长。</p>
+  </main>
+</body>
+</html>
